@@ -50,7 +50,6 @@ function makeClient(url: string, key: string): SupabaseClient {
 }
 
 export let resolvedSupabaseUrl = envUrl;
-export let resolvedSupabasePublishableKey = envKey;
 export let isSupabaseConfigured = isValidConfig(envUrl, envKey);
 export let supabase: SupabaseClient | null = isSupabaseConfigured
   ? makeClient(envUrl, envKey)
@@ -74,7 +73,6 @@ export async function ensureSupabaseInitialized(): Promise<boolean> {
     const key = cleanEnvValue(data.supabasePublishableKey);
     if (isValidConfig(url, key)) {
       resolvedSupabaseUrl = url;
-      resolvedSupabasePublishableKey = key;
       supabase = makeClient(url, key);
       isSupabaseConfigured = true;
       return true;

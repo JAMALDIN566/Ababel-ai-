@@ -1,11 +1,6 @@
 import React, { useState } from 'react';
 import { ExternalLink, Eye, EyeOff, KeyRound, Loader2, Mail, RefreshCw, ShieldCheck, User } from 'lucide-react';
-import {
-  isSupabaseConfigured,
-  resolvedSupabasePublishableKey,
-  resolvedSupabaseUrl,
-  supabase,
-} from '../lib/supabase';
+import { isSupabaseConfigured, resolvedSupabaseUrl, supabase } from '../lib/supabase';
 import { AbabelLogo, HeroOrb } from './BrandMark';
 import { CreatorsModal } from './CreatorsModal';
 
@@ -29,7 +24,6 @@ export function AuthScreen({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
   const [testingConn, setTestingConn] = useState(false);
   const [isNetworkError, setIsNetworkError] = useState(false);
   const [resendingEmail, setResendingEmail] = useState(false);
@@ -202,55 +196,6 @@ export function AuthScreen({
       setError(formatAuthError(err));
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleGoogleSignIn = async () => {
-    if (!supabase) return;
-    setError(null);
-    setNotice(null);
-    setGoogleLoading(true);
-    try {
-      // Pre-check whether Google OAuth is enabled in Supabase so users never get redirected to a raw JSON error page.
-      if (resolvedSupabaseUrl && resolvedSupabasePublishableKey) {
-        try {
-          const settingsRes = await fetch(`${resolvedSupabaseUrl}/auth/v1/settings`, {
-            method: 'GET',
-            headers: { apikey: resolvedSupabasePublishableKey },
-          });
-          if (settingsRes.ok) {
-            const settings = (await settingsRes.json()) as {
-              external?: { google?: boolean };
-            };
-            if (settings?.external && settings.external.google === false) {
-              setIsNetworkError(false);
-              setError(
-                'Google sign-in is not enabled in your Supabase project yet. Enable it under Supabase Dashboard → Authentication → Sign In / Providers → Google (add your Google OAuth Client ID & Secret), or sign in with Email & Password below.'
-              );
-              setGoogleLoading(false);
-              return;
-            }
-          }
-        } catch {
-          // If settings pre-check cannot complete, continue to standard OAuth call
-        }
-      }
-
-      const { data, error: oauthErr } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: window.location.origin,
-          skipBrowserRedirect: true,
-        },
-      });
-      if (oauthErr) throw oauthErr;
-      if (!data?.url) {
-        throw new Error('Could not start Google sign-in. Please use Email & Password.');
-      }
-      window.location.assign(data.url);
-    } catch (err) {
-      setError(formatAuthError(err));
-      setGoogleLoading(false);
     }
   };
 
@@ -490,47 +435,6 @@ export function AuthScreen({
             {mode === 'reset' && 'Update password'}
           </button>
         </form>
-
-        {(mode === 'signin' || mode === 'signup') && (
-          <>
-            <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
-              <div className="flex-1 h-px bg-slate-200 dark:bg-slate-800" />
-              <span>or</span>
-              <div className="flex-1 h-px bg-slate-200 dark:bg-slate-800" />
-            </div>
-
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={googleLoading}
-              className="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
-            >
-              {googleLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="#4285F4"
-                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-                  />
-                </svg>
-              )}
-              <span>Continue with Google</span>
-            </button>
-          </>
-        )}
 
         {(mode === 'forgot' || mode === 'reset') && (
           <div className="mt-5 text-center">
