@@ -179,20 +179,53 @@ export default function App() {
         return;
       }
 
-      const { data } = await supabase.auth.getSession();
-      if (!active) return;
-      setSession(data.session ?? null);
-      setAuthReady(true);
+      const cleanAuthCallbackParams = () => {
+        if (typeof window === 'undefined') return;
+        const url = new URL(window.location.href);
+        let changed = false;
+        if (url.searchParams.has('code')) {
+          url.searchParams.delete('code');
+          changed = true;
+        }
+        if (url.hash) {
+          const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
+          if (
+            hashParams.has('access_token') ||
+            hashParams.has('refresh_token') ||
+            hashParams.has('type')
+          ) {
+            url.hash = '';
+            changed = true;
+          }
+        }
+        if (changed) {
+          const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+          window.history.replaceState({}, document.title, nextUrl || '/');
+        }
+      };
 
       const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+        if (!active) return;
         if (event === 'PASSWORD_RECOVERY') {
           setPasswordRecoveryMode(true);
+          setAuthRedirectError(null);
+        } else if (event === 'SIGNED_IN' && nextSession) {
+          setAuthRedirectError(null);
+          cleanAuthCallbackParams();
         }
         setSession(nextSession ?? null);
         setAuthReady(true);
       });
 
       unsubscribe = () => listener.subscription.unsubscribe();
+
+      const { data } = await supabase.auth.getSession();
+      if (!active) return;
+      if (data.session) {
+        cleanAuthCallbackParams();
+      }
+      setSession(data.session ?? null);
+      setAuthReady(true);
     })();
 
     return () => {

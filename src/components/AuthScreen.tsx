@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ExternalLink, Eye, EyeOff, KeyRound, Loader2, Mail, RefreshCw, ShieldCheck, User } from 'lucide-react';
-import { isSupabaseConfigured, resolvedSupabaseUrl, supabase } from '../lib/supabase';
+import { getAuthRedirectUrl, isSupabaseConfigured, resolvedSupabaseUrl, supabase } from '../lib/supabase';
 import { AbabelLogo, HeroOrb } from './BrandMark';
 import { CreatorsModal } from './CreatorsModal';
 
@@ -115,7 +115,7 @@ export function AuthScreen({
         type: 'signup',
         email: email.trim(),
         options: {
-          emailRedirectTo: window.location.origin,
+          emailRedirectTo: getAuthRedirectUrl(),
         },
       });
       if (resendErr) throw resendErr;
@@ -162,7 +162,7 @@ export function AuthScreen({
           password,
           options: {
             data: { full_name: trimmedName },
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: getAuthRedirectUrl(),
           },
         });
         if (signUpErr) throw signUpErr;
@@ -176,7 +176,7 @@ export function AuthScreen({
         }
       } else if (mode === 'forgot') {
         const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: window.location.origin,
+          redirectTo: getAuthRedirectUrl(),
         });
         if (resetErr) throw resetErr;
         setNotice('Password reset instructions have been sent to your email address.');

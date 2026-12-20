@@ -49,6 +49,20 @@ function makeClient(url: string, key: string): SupabaseClient {
   });
 }
 
+export const PRODUCTION_APP_URL = 'https://ababel-ai.vercel.app';
+
+export function getAuthRedirectUrl(): string {
+  if (typeof window === 'undefined') {
+    return PRODUCTION_APP_URL;
+  }
+  const hostname = window.location.hostname;
+  const isLocalDev =
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '[::1]';
+  return isLocalDev ? window.location.origin : PRODUCTION_APP_URL;
+}
+
 export let resolvedSupabaseUrl = envUrl;
 export let isSupabaseConfigured = isValidConfig(envUrl, envKey);
 export let supabase: SupabaseClient | null = isSupabaseConfigured
