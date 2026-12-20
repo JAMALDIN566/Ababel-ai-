@@ -1,0 +1,6 @@
+{
+  "name": "ABABEL AI",
+  "description": "Modern AI assistant workspace with Groq-powered chat, Supabase authentication and storage, and browser-local WebGPU image generation.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
