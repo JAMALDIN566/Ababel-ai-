@@ -49,7 +49,7 @@ function makeClient(url: string, key: string): SupabaseClient {
   });
 }
 
-export const PRODUCTION_APP_URL = 'https://ababel-ai.vercel.app';
+export const PRODUCTION_APP_URL = 'https://ababel-ai.ai.studio';
 
 export function getAuthRedirectUrl(): string {
   if (typeof window === 'undefined') {

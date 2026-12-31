@@ -25,19 +25,6 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
-          const ortSrc = path.resolve(__dirname, 'node_modules/onnxruntime-web/dist');
-          const ortDest = path.resolve(distDir, 'ort');
-          if (fs.existsSync(distDir) && fs.existsSync(ortSrc)) {
-            fs.mkdirSync(ortDest, {recursive: true});
-            for (const entry of fs.readdirSync(ortSrc)) {
-              if (
-                entry.startsWith('ort-wasm') &&
-                (entry.endsWith('.wasm') || entry.endsWith('.mjs') || entry.endsWith('.js'))
-              ) {
-                fs.copyFileSync(path.join(ortSrc, entry), path.join(ortDest, entry));
-              }
-            }
-          }
         },
       },
     ],
@@ -46,11 +33,35 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    build: {
+      sourcemap: false,
+      rollupOptions: {
+        external: [
+          '@huggingface/transformers',
+          '@xenova/transformers',
+          'onnxruntime-web',
+          'onnxruntime-web/webgpu',
+        ],
+      },
+    },
     worker: {
       format: 'es' as const,
+      rollupOptions: {
+        external: [
+          '@huggingface/transformers',
+          '@xenova/transformers',
+          'onnxruntime-web',
+          'onnxruntime-web/webgpu',
+        ],
+      },
     },
     optimizeDeps: {
-      exclude: ['onnxruntime-web', '@huggingface/transformers'],
+      exclude: [
+        'onnxruntime-web',
+        'onnxruntime-web/webgpu',
+        '@huggingface/transformers',
+        '@xenova/transformers',
+      ],
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

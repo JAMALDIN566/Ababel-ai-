@@ -209,6 +209,7 @@ export default function App() {
         if (event === 'PASSWORD_RECOVERY') {
           setPasswordRecoveryMode(true);
           setAuthRedirectError(null);
+          cleanAuthCallbackParams();
         } else if (event === 'SIGNED_IN' && nextSession) {
           setAuthRedirectError(null);
           cleanAuthCallbackParams();

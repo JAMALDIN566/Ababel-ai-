@@ -17,21 +17,6 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '6mb' }));
 
-  const ortDistPath = path.resolve(__dirname, 'node_modules/onnxruntime-web/dist');
-  app.use(
-    '/ort',
-    express.static(ortDistPath, {
-      setHeaders: (res, filePath) => {
-        if (filePath.endsWith('.wasm')) {
-          res.setHeader('Content-Type', 'application/wasm');
-        } else if (filePath.endsWith('.mjs') || filePath.endsWith('.js')) {
-          res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-        }
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      },
-    })
-  );
-
   app.get('/api/health', async (req, res) => {
     const cleanEnv = (v: string | undefined) =>
       (v || '')

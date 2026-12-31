@@ -15,7 +15,7 @@ A modern AI assistant SaaS workspace built with **React**, **TypeScript**, **Vit
 1. Create a new Supabase project.
 2. Open the **SQL Editor** and run the entire contents of `supabase/schema.sql`.
 3. In **Authentication -> Providers**, enable **Email** and **Google** (add your Google OAuth Client ID/Secret and set the Authorized Redirect URI).
-4. In **Authentication -> URL Configuration**, add your local URL (`http://localhost:3000`) and your Vercel production URL to **Redirect URLs**.
+4. In **Authentication -> URL Configuration**, set **Site URL** to `https://ababel-ai.ai.studio` and add `https://ababel-ai.ai.studio`, `https://ababel-ai.ai.studio/**`, and your local URL (`http://localhost:3000`) to **Redirect URLs**.
 
 ## 2. Environment Variables
 

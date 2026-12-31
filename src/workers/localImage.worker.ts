@@ -847,12 +847,52 @@ self.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Resp
   return originalFetch(input, init);
 }) as typeof fetch;
 
-function getOrtWasmBaseUrl(): string {
-  try {
-    return `${self.location.origin}/ort/`;
-  } catch {
-    return '/ort/';
+const ORT_VERSION = '1.31.1';
+const ORT_CDN_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
+const ORT_MODULE_URL = `${ORT_CDN_BASE}ort.webgpu.bundle.min.mjs`;
+const TRANSFORMERS_VERSION = '4.3.2';
+const TRANSFORMERS_MODULE_URL = `https://cdn.jsdelivr.net/npm/@huggingface/transformers@${TRANSFORMERS_VERSION}/dist/transformers.min.js`;
+const TRANSFORMERS_ORT_CDN_BASE =
+  'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/dist/';
+
+type TransformersModuleLike = {
+  AutoTokenizer: {
+    from_pretrained: (
+      model: string,
+      options?: Record<string, unknown>
+    ) => Promise<unknown>;
+  };
+  env?: {
+    allowLocalModels?: boolean;
+    allowRemoteModels?: boolean;
+    remoteHost?: string;
+    remotePathTemplate?: string;
+    backends?: { onnx?: { wasm?: { wasmPaths?: string; numThreads?: number } } };
+  };
+};
+
+let transformersModulePromise: Promise<TransformersModuleLike> | null = null;
+let ortModulePromise: Promise<OrtModuleLike> | null = null;
+
+async function loadTransformersModule(): Promise<TransformersModuleLike> {
+  if (!transformersModulePromise) {
+    transformersModulePromise = (async () => {
+      const mod = (await import(
+        /* @vite-ignore */ TRANSFORMERS_MODULE_URL
+      )) as unknown as TransformersModuleLike;
+      const g = globalThis as unknown as { transformers?: TransformersModuleLike };
+      g.transformers = mod;
+      return mod;
+    })().catch((err) => {
+      transformersModulePromise = null;
+      throw err;
+    });
   }
+  return transformersModulePromise;
+}
+
+function getOrtWasmBaseUrl(): string {
+  return ORT_CDN_BASE;
 }
 
 function createClipTokenizerProvider(): NonNullable<LoadOptions['tokenizerProvider']> {
@@ -860,7 +900,7 @@ function createClipTokenizerProvider(): NonNullable<LoadOptions['tokenizerProvid
     null;
   return async () => {
     if (cached) return cached;
-    const hf = await import('@huggingface/transformers');
+    const hf = await loadTransformersModule();
     if (hf.env) {
       hf.env.allowLocalModels = false;
       hf.env.allowRemoteModels = true;
@@ -1047,8 +1087,16 @@ async function tensorToPngBlob(t: OrtTensorLike): Promise<Blob> {
 }
 
 async function loadOrtForSdTurbo(wasmPaths: string): Promise<OrtModuleLike> {
-  const ortMod = await import('onnxruntime-web/webgpu');
-  const ort = ((ortMod as { default?: unknown }).default ?? ortMod) as OrtModuleLike;
+  if (!ortModulePromise) {
+    ortModulePromise = (async () => {
+      const ortMod = await import(/* @vite-ignore */ ORT_MODULE_URL);
+      return ((ortMod as { default?: unknown }).default ?? ortMod) as OrtModuleLike;
+    })().catch((err) => {
+      ortModulePromise = null;
+      throw err;
+    });
+  }
+  const ort = await ortModulePromise;
   if (ort?.env?.wasm) {
     ort.env.wasm.wasmPaths = wasmPaths;
     ort.env.wasm.numThreads = 1;
@@ -1403,18 +1451,14 @@ async function prepareRuntimeDependencies(
     };
   }
 
-  // Ensure @huggingface/transformers configures ONNX WASM paths to our served /ort/ assets
-  const hf = await import('@huggingface/transformers');
-  const onnxEnv = (
-    hf.env as unknown as {
-      backends?: { onnx?: { wasm?: { wasmPaths?: string; numThreads?: number } } };
-    }
-  )?.backends?.onnx?.wasm;
+  // Load @huggingface/transformers from CDN and point its ONNX WASM backend to matching CDN binaries
+  const hf = await loadTransformersModule();
+  const onnxEnv = hf.env?.backends?.onnx?.wasm;
   if (onnxEnv) {
-    onnxEnv.wasmPaths = wasmPaths;
+    onnxEnv.wasmPaths = TRANSFORMERS_ORT_CDN_BASE;
     onnxEnv.numThreads = 1;
   }
-  return { wasmPaths };
+  return { wasmPaths: TRANSFORMERS_ORT_CDN_BASE };
 }
 
 function normPct(e: Record<string, unknown> | undefined) {
